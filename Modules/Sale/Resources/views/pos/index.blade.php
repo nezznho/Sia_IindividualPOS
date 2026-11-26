@@ -18,6 +18,7 @@
         <div class="row">
             <div class="col-12">
                 @include('utils.alerts')
+                @include('integrations.partials.promotions')
             </div>
             <div class="col-lg-7">
                 <livewire:search-product/>

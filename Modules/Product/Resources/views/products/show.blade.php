@@ -52,6 +52,17 @@
                                     <td>{{ $product->product_quantity . ' ' . $product->product_unit }}</td>
                                 </tr>
                                 <tr>
+                                    <th>Warehouse Stock</th>
+                                    <td>
+                                        @php($warehouse = rescue(fn () => \App\Integrations\InventoryClient::make()->stockFor($product->product_code, $product->product_name), null, false))
+                                        @if ($warehouse)
+                                            {{ $warehouse['quantity'] ?? '?' }} <small class="text-muted">(Inventory system)</small>
+                                        @else
+                                            <span class="text-muted">Not available in the warehouse system</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                                <tr>
                                     <th>Stock Worth</th>
                                     <td>
                                         COST:: {{ format_currency($product->product_cost * $product->product_quantity) }} /

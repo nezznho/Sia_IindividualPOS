@@ -28,5 +28,21 @@ Route::group(['middleware' => 'auth'], function () {
 
     Route::get('/payment-flow/chart-data', 'HomeController@paymentChart')
         ->name('payment-flow.chart');
+
+    // Partner integrations (see INTEGRATION.md)
+    Route::middleware('can:access_settings')->group(function () {
+        Route::get('/integrations', [\App\Http\Controllers\IntegrationsController::class, 'index'])
+            ->name('integrations.index');
+        Route::post('/integrations/{system}/test', [\App\Http\Controllers\IntegrationsController::class, 'test'])
+            ->whereIn('system', ['payment', 'crm', 'inventory', 'marketing'])
+            ->name('integrations.test');
+        Route::post('/integrations/{system}/sync', [\App\Http\Controllers\IntegrationsController::class, 'sync'])
+            ->whereIn('system', ['payment', 'crm', 'inventory', 'marketing'])
+            ->name('integrations.sync');
+    });
+
+    Route::get('/warehouse/low-stock', [\App\Http\Controllers\IntegrationsController::class, 'lowStock'])
+        ->middleware('can:access_products')
+        ->name('warehouse.low-stock');
 });
 

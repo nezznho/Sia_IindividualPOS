@@ -20,7 +20,7 @@ class PosApiController extends Controller
         return min(max((int) $request->query('per_page', 20), 1), 100);
     }
 
-    // GET /api/v1/products?search=&category_id=&per_page=
+    // GET /api/v1/products?search=&code=&category_id=&low_stock=1&per_page=
     public function products(Request $request)
     {
         $products = Product::with('category')
@@ -28,6 +28,8 @@ class PosApiController extends Controller
                 $q->where(fn ($q) => $q->where('product_name', 'like', "%{$s}%")
                                        ->orWhere('product_code', 'like', "%{$s}%"));
             })
+            ->when($request->query('code'), fn ($q, $c) => $q->where('product_code', $c))
+            ->when($request->boolean('low_stock'), fn ($q) => $q->whereColumn('product_quantity', '<=', 'product_stock_alert'))
             ->when($request->query('category_id'), fn ($q, $c) => $q->where('category_id', $c))
             ->orderBy('product_name')
             ->paginate($this->perPage($request))
@@ -68,14 +70,16 @@ class PosApiController extends Controller
             ]);
     }
 
-    // GET /api/v1/customers?search=&per_page=
+    // GET /api/v1/customers?search=&email=&per_page=
     public function customers(Request $request)
     {
         return Customer::query()
             ->when($request->query('search'), function ($q, $s) {
                 $q->where(fn ($q) => $q->where('customer_name', 'like', "%{$s}%")
-                                       ->orWhere('customer_phone', 'like', "%{$s}%"));
+                                       ->orWhere('customer_phone', 'like', "%{$s}%")
+                                       ->orWhere('customer_email', 'like', "%{$s}%"));
             })
+            ->when($request->query('email'), fn ($q, $e) => $q->where('customer_email', $e))
             ->orderBy('customer_name')
             ->paginate($this->perPage($request))
             ->withQueryString()
@@ -98,18 +102,23 @@ class PosApiController extends Controller
         ];
     }
 
-    // GET /api/v1/sales?from=YYYY-MM-DD&to=YYYY-MM-DD&payment_status=&per_page=
+    // GET /api/v1/sales?from=&to=&payment_status=&customer_id=&reference=&updated_since=&per_page=
     public function sales(Request $request)
     {
         $request->validate([
-            'from' => 'nullable|date',
-            'to'   => 'nullable|date',
+            'from'          => 'nullable|date',
+            'to'            => 'nullable|date',
+            'customer_id'   => 'nullable|integer',
+            'updated_since' => 'nullable|date',
         ]);
 
         return Sale::query()
             ->when($request->query('from'), fn ($q, $d) => $q->whereDate('date', '>=', $d))
             ->when($request->query('to'), fn ($q, $d) => $q->whereDate('date', '<=', $d))
             ->when($request->query('payment_status'), fn ($q, $s) => $q->where('payment_status', $s))
+            ->when($request->query('customer_id'), fn ($q, $c) => $q->where('customer_id', $c))
+            ->when($request->query('reference'), fn ($q, $r) => $q->where('reference', $r))
+            ->when($request->query('updated_since'), fn ($q, $d) => $q->where('updated_at', '>=', \Illuminate\Support\Carbon::parse($d)))
             ->latest('id')
             ->paginate($this->perPage($request))
             ->withQueryString()
@@ -157,6 +166,10 @@ class PosApiController extends Controller
             'status'         => $s->status,
             'payment_status' => $s->payment_status,
             'payment_method' => $s->payment_method,
+            // Added for the Payment integration (new fields only; nothing renamed)
+            'external_payment_id' => $s->external_payment_id,
+            'payment_sync_status' => $s->payment_sync_status,
+            'updated_at'          => $s->updated_at?->toIso8601String(),
         ];
     }
 

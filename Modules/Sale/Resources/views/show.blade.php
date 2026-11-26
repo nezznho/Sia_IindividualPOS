@@ -18,6 +18,7 @@
                     <div class="card-header d-flex flex-wrap align-items-center">
                         <div>
                             Reference: <strong>{{ $sale->reference }}</strong>
+                            <span class="ml-2">@include('integrations.partials.payment-badge')</span>
                         </div>
                         <a target="_blank" class="btn btn-sm btn-secondary mfs-auto mfe-1 d-print-none" href="{{ route('sales.pdf', $sale->id) }}">
                             <i class="bi bi-printer"></i> Print

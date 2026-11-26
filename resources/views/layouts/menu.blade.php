@@ -46,6 +46,11 @@
                </a>
            </li>
         @endcan
+        <li class="c-sidebar-nav-item">
+            <a class="c-sidebar-nav-link {{ request()->routeIs('warehouse.low-stock') ? 'c-active' : '' }}" href="{{ route('warehouse.low-stock') }}">
+                <i class="c-sidebar-nav-icon bi bi-box-seam" style="line-height: 1;"></i> Warehouse Low Stock
+            </a>
+        </li>
     </ul>
 </li>
 @endcan
@@ -93,7 +98,7 @@
 @endcan
 
 @can('access_currencies|access_settings')
-    <li class="c-sidebar-nav-item c-sidebar-nav-dropdown {{ request()->routeIs('currencies*') || request()->routeIs('units*') ? 'c-show' : '' }}">
+    <li class="c-sidebar-nav-item c-sidebar-nav-dropdown {{ request()->routeIs('currencies*') || request()->routeIs('units*') || request()->routeIs('integrations.*') ? 'c-show' : '' }}">
         <a class="c-sidebar-nav-link c-sidebar-nav-dropdown-toggle" href="#">
             <i class="c-sidebar-nav-icon bi bi-gear" style="line-height: 1;"></i> Settings
         </a>
@@ -120,6 +125,11 @@
             <li class="c-sidebar-nav-item">
                 <a class="c-sidebar-nav-link {{ request()->routeIs('settings*') ? 'c-active' : '' }}" href="{{ route('settings.index') }}">
                     <i class="c-sidebar-nav-icon bi bi-sliders" style="line-height: 1;"></i> System Settings
+                </a>
+            </li>
+            <li class="c-sidebar-nav-item">
+                <a class="c-sidebar-nav-link {{ request()->routeIs('integrations.*') ? 'c-active' : '' }}" href="{{ route('integrations.index') }}">
+                    <i class="c-sidebar-nav-icon bi bi-plug" style="line-height: 1;"></i> Integrations
                 </a>
             </li>
         </ul>

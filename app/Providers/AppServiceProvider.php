@@ -25,5 +25,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Model::preventLazyLoading(!app()->isProduction());
+
+        // Partner-system integrations (see INTEGRATION.md)
+        \Modules\Sale\Entities\Sale::observe(\App\Observers\SaleObserver::class);
+        \Modules\People\Entities\Customer::observe(\App\Observers\CustomerObserver::class);
     }
 }

@@ -24,7 +24,9 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        // $schedule->command('inspire')->hourly();
+        // Partner integrations: retry anything a partner did not accept yet
+        $schedule->command('integration:retry-payments')->everyTenMinutes()->withoutOverlapping();
+        $schedule->command('integration:push-customers --only-unsynced --limit=100')->everyTenMinutes()->withoutOverlapping();
     }
 
     /**

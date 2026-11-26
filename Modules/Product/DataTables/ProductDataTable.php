@@ -32,6 +32,13 @@ class ProductDataTable extends DataTable
             ->addColumn('product_quantity', function ($data) {
                 return $data->product_quantity . ' ' . $data->product_unit;
             })
+            ->addColumn('warehouse_stock', function ($data) {
+                // From the Inventory system (cached 10 min); "-" when unknown or unavailable
+                $stock = rescue(fn () => \App\Integrations\InventoryClient::make()
+                    ->stockFor($data->product_code, $data->product_name), null, false);
+
+                return $stock['quantity'] ?? '-';
+            })
             ->rawColumns(['product_image']);
     }
 
@@ -91,6 +98,10 @@ class ProductDataTable extends DataTable
 
             Column::computed('product_quantity')
                 ->title('Quantity')
+                ->className('text-center align-middle'),
+
+            Column::computed('warehouse_stock')
+                ->title('Warehouse')
                 ->className('text-center align-middle'),
 
             Column::computed('action')

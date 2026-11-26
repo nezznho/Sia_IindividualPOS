@@ -15,6 +15,42 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # Runs queued integration jobs (Payment / CRM sync) - needs QUEUE_CONNECTION=database
+  queue:
+    image: greencart-pos:prod
+    restart: unless-stopped
+    env_file: .env
+    user: www-data
+    environment:
+      CONTAINER_ROLE: queue
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=1", "--timeout=90", "--max-time=3600"]
+    volumes:
+      - storage_data:/var/www/html/storage
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Runs the Laravel scheduler (integration:retry-payments every 10 min, ...)
+  scheduler:
+    image: greencart-pos:prod
+    restart: unless-stopped
+    env_file: .env
+    user: www-data
+    environment:
+      CONTAINER_ROLE: scheduler
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - storage_data:/var/www/html/storage
+    depends_on:
+      app:
+        condition: service_healthy
 
   db:
     image: mysql:8.0
