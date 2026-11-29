@@ -1,6 +1,6 @@
 # GreenCart POS — Integration Guide
 
-Owner: **Zen** · System: **POS** (GreenCart, based on Triangle POS)
+Owner: **Zen** · System: **POS**
 Web: <http://54.252.38.189> · API base: `http://54.252.38.189/api/v1`
 
 This file is the contract for the other four systems (CRM, Payment, Inventory, Marketing):
@@ -32,7 +32,7 @@ what the POS **provides**, and which partner endpoints the POS **calls**, and wh
 | Method | Path | Query parameters | Returns |
 |---|---|---|---|
 | GET | `/health` | — (**public, no key**) | `{"status":"ok","time":"..."}` |
-| GET | `/summary` | `date` (default today) | date, sales_count, total_sales, total_paid, total_due, products_count, low_stock_count, customers_count |
+| GET | `/summary` | `date` (default today) | date, sales_count, total_sales, total_paid, total_due, products_count, low_stock_count, customers_count, **currency, by_payment_status, by_payment_method, returns_count, returns_total, quotations_count, low_stock_products[]** |
 | GET | `/products` | `search` (name/code, partial), **`code` (exact)**, `category_id`, **`low_stock=1`**, `per_page`, `page` | paginated products |
 | GET | `/products/{id}` | — | one product |
 | GET | `/categories` | — | id, code, name, products_count (not paginated) |
@@ -66,6 +66,24 @@ New fields: `external_payment_id` = id of the record in the Payment system (null
 
 **Sale (detail)** adds: `tax_percentage, tax_amount, discount_percentage, discount_amount, shipping_amount, note,
 items[{product_id, name, code, quantity, unit_price, sub_total}], payments[{date, amount, method}]`.
+
+**Value lists** — `payment_status`: `Paid` | `Partial` | `Unpaid`.
+`payment_method`: `Cash` | `GCash` | `E-Wallet` | `Card` | `Bank Transfer` | `Other`
+(sales recorded before this list may still show `Credit Card` or `Cheque`).
+All money is in Philippine Peso (PHP, ₱).
+
+**Summary** (`GET /summary?date=2026-11-29`) — the same numbers as the POS dashboard:
+```json
+{
+  "date": "2026-11-29", "sales_count": 4, "total_sales": 4329, "total_paid": 3197, "total_due": 1132,
+  "products_count": 18, "low_stock_count": 5, "customers_count": 7,
+  "currency": "PHP",
+  "by_payment_status": {"Paid": {"count": 3, "total": 1197}, "Partial": {"count": 1, "total": 3132}, "Unpaid": {"count": 0, "total": 0}},
+  "by_payment_method": {"Card": {"count": 1, "total": 613, "paid": 613}, "...": {}},
+  "returns_count": 0, "returns_total": 0, "quotations_count": 0,
+  "low_stock_products": [{"id": 6, "name": "Jasmine Rice 50kg", "code": "RICE-002", "stock": 3, "stock_alert": 4, "unit": "SACK"}]
+}
+```
 
 ### Example requests
 ```bash
@@ -198,4 +216,4 @@ Optional overrides: `PAYMENT_HEALTH_URL`, `CRM_HEALTH_URL`, `INVENTORY_HEALTH_UR
 - POS-only mode hides Sales › Create, Sale Returns and Purchases. Sales are created on the POS screen; the Sales › Create
   path is still covered (same model events) if it is re-enabled.
 - Sale returns are not linked to a sale in this codebase, so "fully returned" cannot be detected; a **deleted** sale marks its payment `failed`.
-- Deleting a single payment row under a sale does not change the sale's totals in the original Triangle POS code, so it is not sent.
+- Deleting a single payment row under a sale does not change the sale's totals in the original code, so it is not sent.

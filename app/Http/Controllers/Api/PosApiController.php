@@ -177,19 +177,9 @@ class PosApiController extends Controller
     public function summary(Request $request)
     {
         $request->validate(['date' => 'nullable|date']);
-        $date = $request->query('date', now()->toDateString());
 
-        $sales = Sale::whereDate('date', $date)->get();
-
-        return [
-            'date'              => $date,
-            'sales_count'       => $sales->count(),
-            'total_sales'       => (float) $sales->sum('total_amount'),
-            'total_paid'        => (float) $sales->sum('paid_amount'),
-            'total_due'         => (float) $sales->sum('due_amount'),
-            'products_count'    => Product::count(),
-            'low_stock_count'   => Product::whereColumn('product_quantity', '<=', 'product_stock_alert')->count(),
-            'customers_count'   => Customer::count(),
-        ];
+        // Same calculation as the POS dashboard (App\Support\DailySummary);
+        // the original eight fields are unchanged, extra fields are appended.
+        return \App\Support\DailySummary::for($request->query('date'));
     }
 }

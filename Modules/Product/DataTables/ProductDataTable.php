@@ -30,7 +30,12 @@ class ProductDataTable extends DataTable
                 return format_currency($data->product_cost);
             })
             ->addColumn('product_quantity', function ($data) {
-                return $data->product_quantity . ' ' . $data->product_unit;
+                $text = e($data->product_quantity . ' ' . $data->product_unit);
+
+                // Low-stock alert: stock <= alert quantity
+                return $data->product_quantity <= $data->product_stock_alert
+                    ? '<span class="badge badge-danger" title="At or below alert quantity (' . (int) $data->product_stock_alert . ')">' . $text . ' · LOW</span>'
+                    : $text;
             })
             ->addColumn('warehouse_stock', function ($data) {
                 // From the Inventory system (cached 10 min); "-" when unknown or unavailable
@@ -39,7 +44,7 @@ class ProductDataTable extends DataTable
 
                 return $stock['quantity'] ?? '-';
             })
-            ->rawColumns(['product_image']);
+            ->rawColumns(['product_image', 'product_quantity']);
     }
 
     public function query(Product $model)

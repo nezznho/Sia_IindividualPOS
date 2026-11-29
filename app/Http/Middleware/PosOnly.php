@@ -6,25 +6,26 @@ use Closure;
 use Illuminate\Http\Request;
 
 /**
- * POS-only mode: blocks the back-office features (purchases, returns,
- * quotations, expenses, stock adjustments, suppliers, most reports).
+ * POS scope guard (SIA AS-IS processes).
  *
- * The modules themselves stay installed so their database tables and
- * classes still exist (other code references them). To re-enable a
- * feature, remove its prefix from the list below and restore its menu item.
+ * Kept in POS: products/categories, stock adjustments and purchases
+ * (receiving, so POS still works when the Inventory system is offline),
+ * suppliers, POS checkout and sales, sale payments, customers, quotations
+ * (bulk orders), sale returns, daily summary and sales/purchase reports.
+ *
+ * Blocked here because they belong to other subsystems or are accounting
+ * clutter: expenses (accounting), purchase returns (Inventory/supplier side),
+ * profit & loss and payments reports (Payment system), and the manual
+ * "Create Sale" form (sales are entered on the POS screen; quotations still
+ * convert to sales). The Expense and PurchasesReturn modules are also
+ * disabled in modules_statuses.json; their tables are left untouched.
  */
 class PosOnly
 {
     protected array $blocked = [
-        'adjustments*',
-        'quotations*', 'quotation/*', 'quotation-sales*',
-        'purchases*', 'purchase-payments*',
-        'purchase-returns*', 'purchase-return-payments*',
-        'sale-returns*', 'sale-return-payments*',
         'expenses*', 'expense-categories*',
-        'suppliers*',
-        'profit-loss-report*', 'payments-report*',
-        'purchases-report*', 'purchases-return-report*', 'sales-return-report*',
+        'purchase-returns*', 'purchase-return-payments*',
+        'profit-loss-report*', 'payments-report*', 'purchases-return-report*',
         'sales/create',
     ];
 

@@ -16,10 +16,11 @@ class CurrencyDatabaseSeeder extends Seeder
      * @return void
      */
     public function run() {
+        // First currency = default (settings.default_currency_id = 1)
         Currency::create([
-            'currency_name'      => 'US Dollar',
-            'code'               => Str::upper('USD'),
-            'symbol'             => '$',
+            'currency_name'      => 'Philippine Peso',
+            'code'               => Str::upper('PHP'),
+            'symbol'             => '₱',
             'thousand_separator' => ',',
             'decimal_separator'  => '.',
             'exchange_rate'      => null

@@ -3,15 +3,14 @@
     "Upload": true,
     "User": true,
     "Adjustment": true,
-    "Expense": true,
+    "Expense": false,
     "People": true,
     "Currency": true,
     "Setting": true,
     "Sale": true,
     "Purchase": true,
-    "SaleReturn": true,
     "SalesReturn": true,
-    "PurchasesReturn": true,
+    "PurchasesReturn": false,
     "Quotation": true,
     "Reports": true
 }

@@ -1,79 +1,55 @@
 # Deploying GreenCart POS to AWS EC2
 
-Runs as two Docker containers: `app` (PHP 8.3 + Apache, port 80) and `db` (MySQL 8.0).
-Tested on Amazon Linux 2023, t3.micro (1 GB RAM + 2 GB swap).
+Runs in Docker: `app` (PHP 8.3 + Apache, port 80), `queue` (integration jobs), `scheduler`
+(retries every 10 minutes) and `db` (MySQL 8.0). Current server: Ubuntu 26.04, t3.micro,
+20 GB disk, 1 GB swap, public IP `54.252.38.189`.
 
-## 1. Connect
+## Connect
 
 ```powershell
-ssh -i "$env:USERPROFILE\Downloads\Triangle_POS.pem" ec2-user@<PUBLIC_IP>
+ssh -i "$env:USERPROFILE\Downloads\POS_Triangle.pem" ubuntu@54.252.38.189
 ```
+If your network blocks SSH ("Connection reset by peer"), use the browser terminal:
+EC2 › Instances › select the instance › **Connect** › **EC2 Instance Connect** › **Connect**.
+The security group must allow inbound TCP 22 (SSH) and 80 (HTTP).
 
-Amazon Linux uses the user `ec2-user` (Ubuntu images use `ubuntu`).
-The instance's security group must allow inbound **TCP 22** (SSH) and **TCP 80** (HTTP).
-
-## 2. One-time server setup
+## First-time setup (fresh Ubuntu instance)
 
 ```bash
-# 2 GB swap (needed on 1 GB instances)
-sudo dd if=/dev/zero of=/swapfile bs=1M count=2048 && sudo chmod 600 /swapfile
-sudo mkswap /swapfile && sudo swapon /swapfile
-echo "/swapfile swap swap defaults 0 0" | sudo tee -a /etc/fstab
-
-# Docker + git
-sudo dnf install -y docker git
-sudo systemctl enable --now docker
-sudo usermod -aG docker ec2-user
-
-# Docker Compose + Buildx plugins
-sudo mkdir -p /usr/local/lib/docker/cli-plugins
-sudo curl -fsSL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 \
-  -o /usr/local/lib/docker/cli-plugins/docker-compose
-# buildx: download the latest linux-amd64 binary from https://github.com/docker/buildx/releases
-# to /usr/local/lib/docker/cli-plugins/docker-buildx
-sudo chmod +x /usr/local/lib/docker/cli-plugins/*
+git clone https://github.com/nezznho/Sia_IindividualPOS.git
+bash Sia_IindividualPOS/deploy/setup-ubuntu.sh
 ```
+The script grows the disk partition, adds swap, installs Docker, writes `.env` with random
+secrets, builds and starts the containers, and prints a first API key.
+Login: `super.admin@test.com` / `12345678` — change it after the first login.
 
-## 3. Get the code and configure
+## Update after a `git push`
 
 ```bash
-git clone https://github.com/nezznho/Sia_IindividualPOS.git greencart-pos
-cd greencart-pos
-cp .env.production.example .env
-sed -i "s#^APP_KEY=.*#APP_KEY=base64:$(openssl rand -base64 32)#" .env
-sed -i "s#^DB_PASSWORD=.*#DB_PASSWORD=$(openssl rand -hex 16)#" .env
-sed -i "s#^DB_ROOT_PASSWORD=.*#DB_ROOT_PASSWORD=$(openssl rand -hex 16)#" .env
-nano .env   # set APP_URL=http://<PUBLIC_IP>
+cd ~/Sia_IindividualPOS && git pull
+sudo docker compose -f docker-compose.prod.yml up -d --build   # migrations run automatically
+sudo docker builder prune -af                                   # free disk space
+```
+After changing only `.env`:
+```bash
+sudo docker compose -f docker-compose.prod.yml up -d --force-recreate app queue scheduler
 ```
 
-## 4. Start
+## Demo data (presentation)
 
 ```bash
-sudo docker compose -f docker-compose.prod.yml up -d --build
+sudo docker compose -f docker-compose.prod.yml exec app php artisan db:seed --class="Database\Seeders\PresentationDemoSeeder" --force
 ```
-
-The first start runs migrations and seeds the default admin:
-**super.admin@test.com / 12345678** — change this password right after logging in.
-
-Open `http://<PUBLIC_IP>` in a browser.
-
-## Updating after a new `git push`
-
-```bash
-cd ~/greencart-pos
-git pull
-sudo docker compose -f docker-compose.prod.yml up -d --build
-```
-
-Data (database and uploaded images) lives in Docker volumes and survives rebuilds.
+Safe to repeat; re-run on the day of the defense so "today" has sales. See [DEMO_DATA.md](DEMO_DATA.md).
 
 ## Useful commands
 
 ```bash
-sudo docker compose -f docker-compose.prod.yml ps          # status
-sudo docker compose -f docker-compose.prod.yml logs -f app # app logs
-sudo docker compose -f docker-compose.prod.yml exec app php artisan <command>
-sudo docker compose -f docker-compose.prod.yml down        # stop (keeps data)
+C="sudo docker compose -f docker-compose.prod.yml"
+$C ps                                   # status
+$C logs -f app                          # web logs (also: queue, scheduler)
+$C exec app php artisan api-key list    # inbound API keys (generate "name" | revoke <id>)
+$C exec app php artisan integration:retry-payments
+$C down                                 # stop (keeps data)
 ```
-
-Do **not** run `down -v` — that deletes the database volume.
+Never run `down -v` — it deletes the database volume.

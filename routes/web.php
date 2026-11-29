@@ -15,19 +15,8 @@ Route::get('/', function () {
 Auth::routes(['register' => false]);
 
 Route::group(['middleware' => 'auth'], function () {
-    // POS-only mode: the dashboard is replaced by the POS screen.
-    Route::get('/home', function () {
-        return redirect()->route('app.pos.index');
-    })->name('home');
-
-    Route::get('/sales-purchases/chart-data', 'HomeController@salesPurchasesChart')
-        ->name('sales-purchases.chart');
-
-    Route::get('/current-month/chart-data', 'HomeController@currentMonthChart')
-        ->name('current-month.chart');
-
-    Route::get('/payment-flow/chart-data', 'HomeController@paymentChart')
-        ->name('payment-flow.chart');
+    // Dashboard: daily sales summary + low-stock alerts (login still lands on the POS screen)
+    Route::get('/home', [\App\Http\Controllers\DashboardController::class, 'index'])->name('home');
 
     // Partner integrations (see INTEGRATION.md)
     Route::middleware('can:access_settings')->group(function () {
